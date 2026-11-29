@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 
 // Validação pública (sem login)
 Route::middleware(['web'])->group(function () {
+    Route::get('/documentos/validar', [DocumentValidationController::class, 'form'])
+        ->name('advanced-reports.documents.validate.form');
     Route::get('/documentos/validar/{code}', [DocumentValidationController::class, 'show'])
         ->name('advanced-reports.documents.validate');
 });

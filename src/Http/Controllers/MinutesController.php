@@ -4,6 +4,7 @@ namespace iEducar\Packages\AdvancedReports\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use iEducar\Packages\AdvancedReports\Models\AdvancedReportsDocument;
+use iEducar\Packages\AdvancedReports\Services\DigitalSignatureIntegration;
 use iEducar\Packages\AdvancedReports\Services\DocumentSigningService;
 use iEducar\Packages\AdvancedReports\Services\MinutesService;
 use iEducar\Packages\AdvancedReports\Services\OfficialHeaderService;
@@ -24,12 +25,14 @@ class MinutesController extends Controller
         $instituicaoId = $request->get('ref_cod_instituicao');
         $escolaId = $request->get('ref_cod_escola');
         $cursoId = $request->get('ref_cod_curso');
+        $serieId = $request->get('ref_cod_serie');
 
         $filterData = $filters->getFilters(
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::minutes.index', [
@@ -39,6 +42,7 @@ class MinutesController extends Controller
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
             'cursoId' => $cursoId,
+            'serieId' => $serieId,
             ...$filterData,
         ]);
     }
@@ -409,6 +413,12 @@ class MinutesController extends Controller
             'validation_url' => $validationUrl,
         ]);
         $mac = $signing->mac($code, 'ata', $issuedAtIso, $payloadToStore);
+        $validationUrl = $signing->validationUrl($code);
+        $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
+        $payloadToStore = array_merge($payload, [
+            'validation_url' => $validationUrl,
+        ]);
+        $mac = $signing->mac($code, 'ata', $issuedAtIso, $payloadToStore);
 
         AdvancedReportsDocument::query()->create([
             'code' => $code,
@@ -421,6 +431,9 @@ class MinutesController extends Controller
             'mac' => $mac,
             'payload' => $payloadToStore,
         ]);
+
+        $escolaIdAuth = ! empty($firstClass?->escola_id) ? (int) $firstClass->escola_id : $escolaId;
+        $authorities = app(DigitalSignatureIntegration::class)->authoritiesDaEscola($escolaIdAuth);
 
         return app(PdfRenderService::class)->download('advanced-reports::minutes.council-class', [
             'title' => 'Ata de conselho de classe',
@@ -437,12 +450,12 @@ class MinutesController extends Controller
             'municipality' => $header['municipality'] ?? null,
             'schoolName' => $header['schoolName'] ?? null,
             'contact' => $header['contact'] ?? null,
-        ], 'ata-conselho-classe.pdf', 'a4', 'portrait', 'inline');
+            'authorities' => $authorities,
+            'directorName' => $authorities['director']['name'] ?? null,
+            'secretaryName' => $authorities['secretary']['name'] ?? null,
+        ], 'ata-conselho.pdf', 'a4', 'portrait', 'inline');
     }
 
-    /**
-     * @return array<int, int>
-     */
     private function parseCouncilTurmaIds(Request $request): array
     {
         $raw = $request->get('turma_ids', []);

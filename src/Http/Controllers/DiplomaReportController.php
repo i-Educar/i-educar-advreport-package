@@ -31,7 +31,8 @@ class DiplomaReportController extends Controller
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         $situacaoOptions = array_merge(
@@ -308,7 +309,7 @@ class DiplomaReportController extends Controller
 
             $signing = app(DocumentSigningService::class);
             $code = $signing->generateCode(8);
-            $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+            $validationUrl = $signing->validationUrl($code);
             $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
             $payloadToStore = array_merge($payload, [
                 'validation_url' => $validationUrl,
@@ -350,7 +351,31 @@ class DiplomaReportController extends Controller
 
         $first = $students[0];
 
+        $authorities = [
+            'secretary' => [
+                'idpes' => $signers['secretary_idpes'],
+                'name' => $secretaryName !== '' ? $secretaryName : null,
+                'inep' => $secretaryInep,
+                'matricula_interna' => $secretaryMatriculaInterna,
+            ],
+            'director' => [
+                'idpes' => $signers['director_idpes'],
+                'name' => $directorName !== '' ? $directorName : null,
+                'inep' => $directorInep,
+                'matricula_interna' => $directorMatriculaInterna,
+            ],
+        ];
+
+        $digitalSigners = [];
+        if ($secretaryName !== '') {
+            $digitalSigners[] = ['nome' => $secretaryName, 'cargo' => 'Secretário(a) Escolar'];
+        }
+        if ($directorName !== '') {
+            $digitalSigners[] = ['nome' => $directorName, 'cargo' => 'Diretor(a)'];
+        }
+
         return app(PdfRenderService::class)->download($view, [
+            'title' => $document === 'certificate' ? 'Certificado escolar' : 'Diploma escolar',
             'document' => $document,
             'template' => $template,
             'side' => $side,
@@ -377,6 +402,8 @@ class DiplomaReportController extends Controller
             'directorMatriculaInterna' => $directorMatriculaInterna,
             'secretaryMatriculaInterna' => $secretaryMatriculaInterna,
             'schoolInep' => $schoolInep,
+            'authorities' => $authorities,
+            'digitalSigners' => $digitalSigners,
         ], $filename, 'a4', 'landscape', 'inline');
     }
 }

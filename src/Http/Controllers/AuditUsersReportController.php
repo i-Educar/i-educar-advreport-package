@@ -107,6 +107,12 @@ class AuditUsersReportController extends Controller
                 'data' => $data,
                 'filters' => $filters,
                 'operationOptions' => $service->operationOptions(),
+                'issuedAt' => now()->format('d/m/Y H:i'),
+                'validationCode' => 'PREVIA',
+                'validationUrl' => null,
+                'qrDataUri' => null,
+                'issuerName' => auth()->user()?->name,
+                'title' => 'Auditoria — acessos e ações (prévia)',
             ], 'auditoria-previa.pdf', 'a4', 'portrait', 'inline');
         }
 
@@ -121,11 +127,22 @@ class AuditUsersReportController extends Controller
             $filters['operation'],
         );
 
-        return app(PdfRenderService::class)->download('advanced-reports::audit/users-accesses-actions.pdf', [
+        $emissao = app(\iEducar\Packages\AdvancedReports\Services\DocumentEmissionSupport::class)->emitir(
+            'ar_audit_users',
+            [
+                'date_start' => $dateStart,
+                'date_end' => $dateEnd,
+                'titulo' => 'Auditoria — acessos e ações de usuários',
+            ],
+            $request,
+        );
+
+        return app(PdfRenderService::class)->download('advanced-reports::audit/users-accesses-actions.pdf', array_merge($emissao, [
             'data' => $data,
             'filters' => $filters,
             'operationOptions' => $service->operationOptions(),
-        ], 'auditoria-acessos-acoes.pdf', 'a4', 'portrait', 'inline');
+            'title' => 'Auditoria — acessos e ações de usuários',
+        ]), 'auditoria-acessos-acoes.pdf', 'a4', 'portrait', 'inline');
     }
 
     public function excel(Request $request, AuditUsersReportService $service)

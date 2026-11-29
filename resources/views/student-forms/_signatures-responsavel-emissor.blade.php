@@ -1,5 +1,10 @@
 {{-- Duas assinaturas na mesma linha: responsável (esq.) e emissor (dir.), padrão de tabela como demais documentos do pacote. --}}
-@php($respNome = $responsavelExibicao ?? null)
+@php
+  $respNome = $responsavelExibicao ?? null;
+  $lsAtivo = (bool) config('advanced-reports.assinatura_digital.habilitado', true)
+    && class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\AssinaturaOrquestrador::class)
+    && (bool) config('assinatura.ativo', true);
+@endphp
 <div style="margin-top: 10px; margin-bottom: 4px;">
   <table style="width: 100%; border-collapse: collapse;">
     <tr>
@@ -21,7 +26,15 @@
           @if(!empty($schoolInep))
             <div class="muted" style="margin-top: 4px; font-size: 9px;">INEP da escola: {{ $schoolInep }}</div>
           @endif
-          <div class="muted" style="margin-top: 4px; font-size: 9px;">Assinatura e carimbo (quando couber)</div>
+          @if($lsAtivo)
+            <div class="muted" style="margin-top: 2px; font-size: 7px; color: #94a3b8;">{{ trim((string) ($issuerStatus ?? '')) !== '' ? $issuerStatus : 'Aguardando' }}</div>
+            @include('advanced-reports::pdf._conferir-autenticidade', [
+              'codigoValidacao' => $issuerCodigoValidacao ?? null,
+              'urlValidacao' => $issuerUrlValidacao ?? null,
+            ])
+          @else
+            <div class="muted" style="margin-top: 4px; font-size: 9px;">Assinatura e carimbo (quando couber)</div>
+          @endif
         </div>
       </td>
     </tr>

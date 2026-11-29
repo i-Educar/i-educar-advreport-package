@@ -68,7 +68,8 @@ class VacanciesBySchoolClassController extends Controller
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::vacancies/index', array_merge($filterData, [
@@ -180,7 +181,7 @@ class VacanciesBySchoolClassController extends Controller
 
         $signing = app(DocumentSigningService::class);
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,

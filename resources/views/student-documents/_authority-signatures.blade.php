@@ -1,8 +1,21 @@
-{{-- Assinaturas institucionais (Secretário e Diretor), usadas em transferências e pacotes de conclusão. --}}
-@php($authorities = $authorities ?? [])
-@php($sec = $authorities['secretary'] ?? [])
-@php($dir = $authorities['director'] ?? [])
-<div style="margin-top: 1.1cm; margin-bottom: 8px;">
+{{-- Assinaturas institucionais (Secretário e Diretor), usadas em fichas, transferências e pacotes. --}}
+@php
+  $authorities = $authorities ?? [];
+  $sec = $authorities['secretary'] ?? [];
+  $dir = $authorities['director'] ?? [];
+  $lsAtivo = (bool) config('advanced-reports.assinatura_digital.habilitado', true)
+    && class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\AssinaturaOrquestrador::class)
+    && (bool) config('assinatura.ativo', true);
+  $statusSec = trim((string) ($sec['status'] ?? ''));
+  $statusDir = trim((string) ($dir['status'] ?? ''));
+  if ($statusSec === '' && $lsAtivo) {
+      $statusSec = 'Aguardando';
+  }
+  if ($statusDir === '' && $lsAtivo) {
+      $statusDir = 'Aguardando';
+  }
+@endphp
+<div style="margin-top: 1.1cm; margin-bottom: 6px;">
   <table style="width: 100%; border-collapse: collapse;">
     <tr>
       <td style="width: 48%; text-align: center; vertical-align: top; border: 0; padding: 0 10px;">
@@ -18,6 +31,13 @@
               @if(!empty($sec['matricula_interna']))Matrícula interna: {{ $sec['matricula_interna'] }}@endif
             </div>
           @endif
+          @if($lsAtivo)
+            <div class="muted" style="margin-top: 2px; font-size: 7px; color: #94a3b8;">{{ $statusSec }}</div>
+            @include('advanced-reports::pdf._conferir-autenticidade', [
+              'codigoValidacao' => $sec['codigo_validacao'] ?? null,
+              'urlValidacao' => $sec['url_validacao'] ?? null,
+            ])
+          @endif
         </div>
       </td>
       <td style="width: 48%; text-align: center; vertical-align: top; border: 0; padding: 0 10px;">
@@ -32,6 +52,13 @@
               @if(!empty($dir['inep']) && !empty($dir['matricula_interna'])) • @endif
               @if(!empty($dir['matricula_interna']))Matrícula interna: {{ $dir['matricula_interna'] }}@endif
             </div>
+          @endif
+          @if($lsAtivo)
+            <div class="muted" style="margin-top: 2px; font-size: 7px; color: #94a3b8;">{{ $statusDir }}</div>
+            @include('advanced-reports::pdf._conferir-autenticidade', [
+              'codigoValidacao' => $dir['codigo_validacao'] ?? null,
+              'urlValidacao' => $dir['url_validacao'] ?? null,
+            ])
           @endif
         </div>
       </td>

@@ -88,7 +88,7 @@
                         <option value="">Selecione</option>
                         @foreach(($series ?? []) as $s)
                             <option value="{{ data_get($s, 'cod_serie') }}"
-                                    @selected((string) old('ref_cod_serie', request('ref_cod_serie')) === (string) data_get($s, 'cod_serie'))>
+                                    @selected((string) old('ref_cod_serie', $serieId ?? request('ref_cod_serie')) === (string) data_get($s, 'cod_serie'))>
                                 {{ data_get($s, 'nm_serie') }}
                             </option>
                         @endforeach
@@ -107,10 +107,12 @@
                 <td class="formlttd" valign="top">
                     <select class="geral {{ !empty($requireTurma) ? 'obrigatorio' : '' }}" name="ref_cod_turma" id="ref_cod_turma" style="width: 308px;">
                         <option value="">Selecione</option>
+                        @php($serieFiltro = (string) ($serieId ?? request('ref_cod_serie') ?? ''))
                         @foreach(($turmas ?? []) as $t)
-                            @php($serieOk = empty(request('ref_cod_serie')) || (string) data_get($t, 'ref_ref_cod_serie') === (string) request('ref_cod_serie'))
+                            @php($serieOk = $serieFiltro === '' || (string) data_get($t, 'ref_ref_cod_serie') === $serieFiltro)
                             @if($serieOk)
                                 <option value="{{ data_get($t, 'cod_turma') }}"
+                                        data-serie="{{ data_get($t, 'ref_ref_cod_serie') }}"
                                         @selected((string) old('ref_cod_turma', request('ref_cod_turma')) === (string) data_get($t, 'cod_turma'))>
                                     {{ data_get($t, 'nm_turma') }}
                                 </option>
@@ -187,69 +189,62 @@
                 return;
             }
 
+            function clearDownstream(from) {
+                if (from === 'ano') instSelect.value = '';
+                if (from === 'ano' || from === 'instituicao') escolaSelect.value = '';
+                if (from === 'ano' || from === 'instituicao' || from === 'escola') cursoSelect.value = '';
+                if (serieSelect && from !== 'serie') serieSelect.value = '';
+                if (turmaSelect) turmaSelect.value = '';
+            }
+
             function updateDisabled() {
-                if (!instSelect.value) {
-                    escolaSelect.disabled = true;
-                    cursoSelect.disabled = true;
-                    if (serieSelect) serieSelect.disabled = true;
-                    if (turmaSelect) turmaSelect.disabled = true;
-                } else {
-                    escolaSelect.disabled = false;
-                    if (!escolaSelect.value) {
-                        cursoSelect.disabled = true;
-                        if (serieSelect) serieSelect.disabled = true;
-                        if (turmaSelect) turmaSelect.disabled = true;
-                    } else {
-                        cursoSelect.disabled = false;
-                        if (serieSelect) serieSelect.disabled = false;
-                        if (turmaSelect && serieSelect) {
-                            turmaSelect.disabled = !serieSelect.value;
-                        } else if (turmaSelect) {
-                            turmaSelect.disabled = false;
-                        }
-                    }
+                const hasAno = !!yearSelect.value;
+                const hasInst = !!instSelect.value;
+                const hasEscola = !!escolaSelect.value;
+                const hasCurso = !!cursoSelect.value;
+                const hasSerie = !!(serieSelect && serieSelect.value);
+
+                escolaSelect.disabled = !(hasAno && hasInst);
+                cursoSelect.disabled = !(hasAno && hasInst && hasEscola);
+                if (serieSelect) {
+                    serieSelect.disabled = !(hasAno && hasInst && hasEscola && hasCurso);
+                }
+                if (turmaSelect) {
+                    turmaSelect.disabled = serieSelect
+                        ? !(hasAno && hasInst && hasEscola && hasCurso && hasSerie)
+                        : !(hasAno && hasInst && hasEscola && hasCurso);
                 }
             }
 
             updateDisabled();
 
             yearSelect.addEventListener('change', function () {
-                instSelect.value = '';
-                escolaSelect.value = '';
-                cursoSelect.value = '';
-                if (serieSelect) serieSelect.value = '';
-                if (turmaSelect) turmaSelect.value = '';
+                clearDownstream('ano');
                 updateDisabled();
                 form.submit();
             });
 
             instSelect.addEventListener('change', function () {
-                escolaSelect.value = '';
-                cursoSelect.value = '';
-                if (serieSelect) serieSelect.value = '';
-                if (turmaSelect) turmaSelect.value = '';
+                clearDownstream('instituicao');
                 updateDisabled();
                 form.submit();
             });
 
             escolaSelect.addEventListener('change', function () {
-                cursoSelect.value = '';
-                if (serieSelect) serieSelect.value = '';
-                if (turmaSelect) turmaSelect.value = '';
+                clearDownstream('escola');
                 updateDisabled();
                 form.submit();
             });
 
             cursoSelect.addEventListener('change', function () {
-                if (serieSelect) serieSelect.value = '';
-                if (turmaSelect) turmaSelect.value = '';
+                clearDownstream('curso');
                 updateDisabled();
                 form.submit();
             });
 
-            if (serieSelect && turmaSelect) {
+            if (serieSelect) {
                 serieSelect.addEventListener('change', function () {
-                    turmaSelect.value = '';
+                    clearDownstream('serie');
                     updateDisabled();
                     form.submit();
                 });

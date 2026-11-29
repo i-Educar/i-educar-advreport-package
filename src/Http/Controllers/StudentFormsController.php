@@ -60,12 +60,14 @@ class StudentFormsController extends Controller
         $instituicaoId = $request->get('ref_cod_instituicao');
         $escolaId = $request->get('ref_cod_escola');
         $cursoId = $request->get('ref_cod_curso');
+        $serieId = $request->get('ref_cod_serie');
 
         $filterData = $filters->getFilters(
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::student-forms.index', [
@@ -74,6 +76,7 @@ class StudentFormsController extends Controller
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
             'cursoId' => $cursoId,
+            'serieId' => $serieId,
             ...$filterData,
         ]);
     }
@@ -284,7 +287,7 @@ class StudentFormsController extends Controller
 
         $signing = app(DocumentSigningService::class);
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,
@@ -446,7 +449,8 @@ SQL;
             ->leftJoin(DB::raw($mtPriorizada), 'mt.ref_cod_matricula', '=', 'm.cod_matricula')
             ->leftJoin('pmieducar.turma as t', 't.cod_turma', '=', 'mt.ref_cod_turma')
             ->leftJoin('cadastro.fisica as fi', 'fi.idpes', '=', 'a.ref_idpes')
-            ->leftJoin('public.municipio as munnasc', 'munnasc.idmun', '=', 'fi.idmun_nascimento')
+            ->leftJoin('cities as munnasc', 'munnasc.id', '=', 'fi.idmun_nascimento')
+            ->leftJoin('states as ufnasc', 'ufnasc.id', '=', 'munnasc.state_id')
             ->leftJoin('cadastro.pessoa as presp', 'presp.idpes', '=', 'fi.idpes_responsavel')
             ->leftJoin('cadastro.documento as doc', 'doc.idpes', '=', 'a.ref_idpes')
             ->leftJoin('modules.educacenso_cod_aluno as eca', 'eca.cod_aluno', '=', 'a.cod_aluno')
@@ -483,7 +487,7 @@ SQL;
             ->selectRaw('doc.data_exp_rg as data_exp_rg')
             ->selectRaw('eca.cod_aluno_inep as aluno_inep')
             ->selectRaw('tturno.nome as turno_enturmacao')
-            ->selectRaw("NULLIF(TRIM(BOTH FROM CONCAT(munnasc.nome, CASE WHEN munnasc.sigla_uf IS NOT NULL AND TRIM(BOTH FROM munnasc.sigla_uf) <> '' THEN ' / ' || munnasc.sigla_uf ELSE '' END)), '') as naturalidade_txt")
+            ->selectRaw("NULLIF(TRIM(BOTH FROM CONCAT(munnasc.name, CASE WHEN ufnasc.abbreviation IS NOT NULL AND TRIM(BOTH FROM ufnasc.abbreviation) <> '' THEN ' / ' || ufnasc.abbreviation ELSE '' END)), '') as naturalidade_txt")
             ->selectRaw('m.observacao as observacao_matricula')
             ->selectRaw("to_char(m.data_matricula::date, 'DD/MM/YYYY') as data_matricula_br")
             ->selectRaw('m.semestre as semestre')

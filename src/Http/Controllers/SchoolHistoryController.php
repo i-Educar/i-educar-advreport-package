@@ -134,12 +134,14 @@ class SchoolHistoryController extends Controller
         $instituicaoId = $request->get('ref_cod_instituicao');
         $escolaId = $request->get('ref_cod_escola');
         $cursoId = $request->get('ref_cod_curso');
+        $serieId = $request->get('ref_cod_serie');
 
         $filterData = $filters->getFilters(
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::school-history.index', [
@@ -147,6 +149,7 @@ class SchoolHistoryController extends Controller
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
             'cursoId' => $cursoId,
+            'serieId' => $serieId,
             'template' => $request->get('template', 'classic'),
             'templates' => $this->templates(),
             ...$filterData,
@@ -323,7 +326,7 @@ class SchoolHistoryController extends Controller
                 ];
 
                 $code = $signing->generateCode(8);
-                $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+                $validationUrl = $signing->validationUrl($code);
                 $qrDataUri = $qrService->pngDataUri($validationUrl, 4);
                 $payloadToStore = array_merge($payload, [
                     'validation_url' => $validationUrl,
@@ -388,7 +391,7 @@ class SchoolHistoryController extends Controller
         ];
 
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = $qrService->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,

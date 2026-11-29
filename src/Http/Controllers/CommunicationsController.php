@@ -28,12 +28,14 @@ class CommunicationsController extends Controller
         $instituicaoId = $request->get('ref_cod_instituicao');
         $escolaId = $request->get('ref_cod_escola');
         $cursoId = $request->get('ref_cod_curso');
+        $serieId = $request->get('ref_cod_serie');
 
         $filterData = $filters->getFilters(
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         $def = CommunicationCatalog::definition($slug);
@@ -45,6 +47,7 @@ class CommunicationsController extends Controller
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
             'cursoId' => $cursoId,
+            'serieId' => $serieId,
             ...$filterData,
         ]);
     }
@@ -177,7 +180,7 @@ class CommunicationsController extends Controller
 
         $signing = app(DocumentSigningService::class);
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,

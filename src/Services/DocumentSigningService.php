@@ -18,6 +18,25 @@ class DocumentSigningService
     }
 
     /**
+     * URL canônica de verificação (módulo Assinatura digital / LGPD quando disponível).
+     */
+    public function validationUrl(string $code): string
+    {
+        $code = strtoupper(trim($code));
+        if (
+            $code !== ''
+            && class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)
+        ) {
+            return app(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)
+                ->urlPublica($code);
+        }
+
+        return $code !== ''
+            ? route('advanced-reports.documents.validate', ['code' => $code])
+            : route('advanced-reports.documents.validate.form');
+    }
+
+    /**
      * Instante da emissão no formato usado no HMAC (UTC, precisão de segundos).
      * Evita divergência entre o instante usado na assinatura e o recuperado após
      * persistência (ex.: timestamp sem microssegundos / jsonb reordenando chaves).

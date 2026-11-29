@@ -50,5 +50,16 @@
         @endforeach
         </tbody>
     </table>
+
+    @include('advanced-reports::student-documents._footer', [
+      'footerInline' => true,
+      'issuedAt' => $issuedAt ?? date('d/m/Y H:i'),
+      'issuerName' => $issuerName ?? null,
+      'issuerRole' => $issuerRole ?? null,
+      'cityUf' => $cityUf ?? null,
+      'validationCode' => $validationCode ?? null,
+      'validationUrl' => $validationUrl ?? null,
+      'qrDataUri' => $qrDataUri ?? null,
+    ])
 @endsection
 

@@ -32,6 +32,9 @@
       'contact' => trim($__env->yieldContent('doc_contact')) ?: ($contact ?? null),
       'issuedAt' => $issuedAt ?? null,
       'validationCode' => $validationCode ?? null,
+      'headerBrand' => $headerBrand ?? null,
+      'headerModule' => $headerModule ?? null,
+      'headerEtapas' => $headerEtapas ?? null,
     ])
 
     @php($disableFooter = trim($__env->yieldContent('disable_footer')) === '1')

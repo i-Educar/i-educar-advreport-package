@@ -108,7 +108,7 @@ class SocioeconomicReportController extends Controller
 
         $signing = app(DocumentSigningService::class);
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,

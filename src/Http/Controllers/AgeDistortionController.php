@@ -67,7 +67,19 @@ class AgeDistortionController extends Controller
             $charts['distortion_pct_by_grade'] = app(ChartImageService::class)->barPngDataUri($series, 'Distorção (%) por série (recorte)');
         }
 
-        return app(PdfRenderService::class)->download('advanced-reports::age-distortion.pdf', array_merge($filters, [
+        $emissao = app(\iEducar\Packages\AdvancedReports\Services\DocumentEmissionSupport::class)->emitir(
+            'ar_age_distortion',
+            [
+                'ano' => $ano,
+                'instituicao_id' => $instituicaoId,
+                'escola_id' => $escolaId,
+                'curso_id' => $cursoId,
+                'titulo' => 'Distorção idade/série',
+            ],
+            $request,
+        );
+
+        return app(PdfRenderService::class)->download('advanced-reports::age-distortion.pdf', array_merge($filters, $emissao, [
             'ano' => $ano,
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
@@ -75,6 +87,7 @@ class AgeDistortionController extends Controller
             'data' => $data,
             'withCharts' => $withCharts,
             'charts' => $charts,
+            'title' => 'Distorção idade/série',
         ]), 'distorcao-idade-serie-' . $ano . '.pdf', 'a4', 'portrait');
     }
 

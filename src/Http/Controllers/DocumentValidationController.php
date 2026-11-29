@@ -10,8 +10,26 @@ use Illuminate\View\View;
 
 class DocumentValidationController extends Controller
 {
-    public function show(Request $request, string $code): View
+    public function form(Request $request): View|\Illuminate\Http\RedirectResponse
     {
+        $code = trim((string) $request->query('code', ''));
+        if ($code !== '') {
+            return $this->redirPublicaOuLocal($code);
+        }
+
+        if (class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)) {
+            return redirect('/assinatura-digital/verificar');
+        }
+
+        return view('advanced-reports::documents.validate-form');
+    }
+
+    public function show(Request $request, string $code): View|\Illuminate\Http\RedirectResponse
+    {
+        if (class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)) {
+            return redirect(app(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)->urlPublica($code));
+        }
+
         $doc = AdvancedReportsDocument::query()->where('code', $code)->first();
         $isValid = false;
         $summary = [];
@@ -39,6 +57,15 @@ class DocumentValidationController extends Controller
             'isValid' => $isValid,
             'summary' => $summary,
         ]);
+    }
+
+    private function redirPublicaOuLocal(string $code): \Illuminate\Http\RedirectResponse
+    {
+        if (class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)) {
+            return redirect(app(\iEducar\Packages\BuritiAssinaturaDigital\Services\ValidacaoPublicaService::class)->urlPublica($code));
+        }
+
+        return redirect()->route('advanced-reports.documents.validate', ['code' => $code]);
     }
 }
 

@@ -29,6 +29,13 @@
     @endif
         <div><strong>Código</strong>: {{ $validationCode }}</div>
         <div><strong>Validação</strong>: {{ $validationUrl }}</div>
+        @php
+          $lsAtivo = class_exists(\iEducar\Packages\BuritiAssinaturaDigital\Services\AssinaturaOrquestrador::class)
+            && (bool) config('advanced-reports.assinatura_digital.habilitado', true);
+        @endphp
+        @if($lsAtivo && !empty($validationCode) && $validationCode !== 'PREVIA')
+          <div style="margin-top:4px;color:#0f4c5c;"><strong>Assinatura digital</strong>: confira o código acima (LibreSign) — cada assinatura no documento pode ter código próprio.</div>
+        @endif
       </td>
 
       <td style="vertical-align: top; padding: 0; border: 0; width: 96px; text-align: right;">

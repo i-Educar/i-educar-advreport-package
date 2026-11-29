@@ -36,7 +36,8 @@ class PendingEntriesController extends Controller
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::pending-entries.index', array_merge($filtersData, [
@@ -94,6 +95,12 @@ class PendingEntriesController extends Controller
                     'check_grades' => $checkGrades,
                     'check_frequency' => $checkFrequency,
                 ],
+                'issuedAt' => now()->format('d/m/Y H:i'),
+                'validationCode' => 'PREVIA',
+                'validationUrl' => null,
+                'qrDataUri' => null,
+                'issuerName' => auth()->user()?->name,
+                'title' => 'Pendências de lançamento (prévia)',
             ], 'pendencias-previa.pdf', 'a4', 'portrait', 'inline');
         }
 
@@ -104,14 +111,25 @@ class PendingEntriesController extends Controller
             $filename = Str::replaceLast('.pdf', '-etapa-' . $etapa . '.pdf', $filename);
         }
 
-        return app(PdfRenderService::class)->download('advanced-reports::pending-entries.pdf', [
+        $emissao = app(\iEducar\Packages\AdvancedReports\Services\DocumentEmissionSupport::class)->emitir(
+            'ar_pending_entries',
+            [
+                'turma_id' => $turmaId,
+                'etapa' => $etapa,
+                'titulo' => 'Pendências de lançamento',
+            ],
+            $request,
+        );
+
+        return app(PdfRenderService::class)->download('advanced-reports::pending-entries.pdf', array_merge($emissao, [
             'data' => $data,
             'filters' => [
                 'etapa' => $etapa,
                 'check_grades' => $checkGrades,
                 'check_frequency' => $checkFrequency,
             ],
-        ], $filename, 'a4', 'portrait', 'attachment');
+            'title' => 'Pendências de lançamento',
+        ]), $filename, 'a4', 'portrait', 'attachment');
     }
 
     public function excel(Request $request, PendingEntriesService $service)

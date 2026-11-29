@@ -1,5 +1,5 @@
-<h1>FICHA INDIVIDUAL</h1>
-<p class="muted">Emitida com base nos registros do i-Educar.</p>
+{{-- Título já no cabeçalho (doc_title); evita linha da borda do header colada em outro H1. --}}
+<p class="muted" style="margin-top: 0;">Emitida com base nos registros do i-Educar.</p>
 
 @include('advanced-reports::student-documents._matricula-data-box', [
   'matricula' => $matricula,

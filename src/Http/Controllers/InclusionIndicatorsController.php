@@ -56,7 +56,19 @@ class InclusionIndicatorsController extends Controller
             $charts = $this->buildCharts(app(ChartImageService::class), $data);
         }
 
-        return app(PdfRenderService::class)->download('advanced-reports::inclusion.pdf', array_merge($filters, [
+        $emissao = app(\iEducar\Packages\AdvancedReports\Services\DocumentEmissionSupport::class)->emitir(
+            'ar_inclusion',
+            [
+                'ano' => $ano,
+                'instituicao_id' => $instituicaoId,
+                'escola_id' => $escolaId,
+                'curso_id' => $cursoId,
+                'titulo' => 'Indicadores de inclusão',
+            ],
+            $request,
+        );
+
+        return app(PdfRenderService::class)->download('advanced-reports::inclusion.pdf', array_merge($filters, $emissao, [
             'ano' => $ano,
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
@@ -64,6 +76,7 @@ class InclusionIndicatorsController extends Controller
             'data' => $data,
             'withCharts' => $withCharts,
             'charts' => $charts,
+            'title' => 'Indicadores de inclusão',
         ]), 'indicadores-inclusao-' . $ano . '.pdf', 'a4', 'portrait');
     }
 

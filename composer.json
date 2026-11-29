@@ -1,7 +1,7 @@
 {
     "name": "serventec/i-educar-advanced-reports-package",
     "description": "Relatórios Avançados para o i-Educar (PDF/Excel/QR, catálogo para requisitos de edital, sem Jasper)",
-    "version": "2.12.1",
+    "version": "2.12.2",
     "homepage": "https://github.com/i-Educar/i-educar-advreport-package",
     "keywords": [
         "ieducar",

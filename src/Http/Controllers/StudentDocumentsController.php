@@ -85,12 +85,14 @@ class StudentDocumentsController extends Controller
         $instituicaoId = $request->get('ref_cod_instituicao');
         $escolaId = $request->get('ref_cod_escola');
         $cursoId = $request->get('ref_cod_curso');
+        $serieId = $request->get('ref_cod_serie');
 
         $filterData = $filters->getFilters(
             $ano ? (int) $ano : null,
             $instituicaoId ? (int) $instituicaoId : null,
             $escolaId ? (int) $escolaId : null,
-            $cursoId ? (int) $cursoId : null
+            $cursoId ? (int) $cursoId : null,
+            $serieId ? (int) $serieId : null
         );
 
         return view('advanced-reports::student-documents.index', [
@@ -98,6 +100,7 @@ class StudentDocumentsController extends Controller
             'instituicaoId' => $instituicaoId,
             'escolaId' => $escolaId,
             'cursoId' => $cursoId,
+            'serieId' => $serieId,
             'document' => $request->get('document', 'declaration_enrollment'),
             ...$filterData,
         ]);
@@ -377,7 +380,7 @@ SQL;
 
         $signing = app(DocumentSigningService::class);
         $code = $signing->generateCode(8);
-        $validationUrl = route('advanced-reports.documents.validate', ['code' => $code]);
+        $validationUrl = $signing->validationUrl($code);
         $qrDataUri = app(QrCodeService::class)->pngDataUri($validationUrl, 4);
         $payloadToStore = array_merge($payload, [
             'validation_url' => $validationUrl,
@@ -421,6 +424,7 @@ SQL;
 
             return app(PdfRenderService::class)->download($view, [
                 'title' => $title,
+                'document' => $document,
                 'matricula' => $one['matricula'],
                 'issuedAt' => $issuedAtHuman,
                 'validationCode' => $code,
