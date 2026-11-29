@@ -1,0 +1,9 @@
+{
+  "package": "i-educar-advreport-package",
+  "composer": "serventec/i-educar-advanced-reports-package",
+  "version": "2.12.3",
+  "sha": "pending",
+  "full_sha": "pending",
+  "deployed_at": "2026-11-29T18:45:54Z",
+  "source": "github-actions"
+}
